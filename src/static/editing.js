@@ -23,7 +23,8 @@ window.dgEditing = {
       maxreached: barTarget.hasAttribute('disabled') || this.isMaxReached(barTarget),
       mayDelete: !customize && !barTarget.hasAttribute('disable-delete'),
       mayEdit: !barTarget.hasAttribute('hide-edit'),
-      ...(customize ? { customize: true, customized: barTarget.hasAttribute('customized') } : {})
+      ...(customize ? { customize: true, customized: barTarget.hasAttribute('customized') } : {}),
+      ...(this.isGenerateBar(barTarget) ? { generate: true } : {})
     }, '*')
   },
   select (e) {
@@ -42,7 +43,8 @@ window.dgEditing = {
   create (e) {
     e.stopPropagation()
     const disableAddToTop = e.target.closest('button').getAttribute('data-disableaddtotop') === 'true'
-    window.top.postMessage({ action: 'create', path: this.path(e.target), disableAddToTop }, '*')
+    const generate = this.isGenerateBar(this.target(e.target))
+    window.top.postMessage({ action: 'create', path: this.path(e.target), disableAddToTop, ...(generate ? { generate: true } : {}) }, '*')
   },
   move (e) {
     this.send('move', e)
@@ -264,6 +266,11 @@ window.dgEditing = {
   isCustomizeBar (bar) {
     return bar?.tagName === 'DG-CUSTOMIZE-BAR'
   },
+  isGenerateBar (bar) {
+    // an uncustomized customize bar whose default content represents a component with areas;
+    // the admin confirms and creates that component without opening its dialog
+    return this.isCustomizeBar(bar) && bar.hasAttribute('generate') && !bar.hasAttribute('customized')
+  },
   isMaxReached (bar) {
     return bar.getAttribute('data-maxreached') === 'true' || this.areaIsFull(this.barAreaPath(bar))
   }
@@ -430,12 +437,18 @@ window.customElements.define('dg-new-bar', NewBar)
  * is customized the bar targets the area and works like a new bar; once customized it targets
  * the component and offers edit and restore default. Never draggable, never a drop target,
  * no paste.
+ *
+ * With the generate attribute (only present before the area is customized) the bar shows a +
+ * instead of the pencil and flags its create and select messages with generate: true.
  */
-const customizeBarDefault = document.createElement('template')
-customizeBarDefault.innerHTML = `
+const customizeBarButton = icon => `
 <button onclick="dgEditing.create(event)" onfocus="dgEditing.focus(event)" onkeydown="dgEditing.keydown(event)">
-  <span class="dg-customize-bar-label"></span>${editIcon}
+  <span class="dg-customize-bar-label"></span>${icon}
 </button>`
+const customizeBarDefault = document.createElement('template')
+customizeBarDefault.innerHTML = customizeBarButton(editIcon)
+const customizeBarGenerate = document.createElement('template')
+customizeBarGenerate.innerHTML = customizeBarButton(addIcon)
 const customizeBarCustomized = document.createElement('template')
 customizeBarCustomized.innerHTML = `
 <div tabindex="-1" onclick="dgEditing.select(event)" onkeydown="dgEditing.keydown(event)">
@@ -452,7 +465,8 @@ class CustomizeBar extends SharedBar {
 
   init () {
     const customized = this.hasAttribute('customized')
-    this.tmpl = (customized ? customizeBarCustomized : customizeBarDefault).content.cloneNode(true)
+    const generate = !customized && this.hasAttribute('generate')
+    this.tmpl = (customized ? customizeBarCustomized : generate ? customizeBarGenerate : customizeBarDefault).content.cloneNode(true)
     this.bar = this.tmpl.querySelector(customized ? 'div' : 'button')
     this.installCss()
     const labelText = this.getAttribute('label')

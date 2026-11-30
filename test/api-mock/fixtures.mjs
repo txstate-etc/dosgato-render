@@ -1,7 +1,7 @@
 /**
  * Fixture content for the mock DosGato API. The pages here use the template
- * implementations registered by test/testserver.ts (keyp1-4, keyc1-3, richtext,
- * horizontalrule, textimage, columnlayout, documents, team, teammember), so the
+ * implementations registered by test/testserver.ts (keyp1-5, keyc1-3, richtext,
+ * horizontalrule, textimage, columnlayout, documents, team, teammember, gensection), so the
  * rendering server under test can hydrate and render them.
  */
 
@@ -184,6 +184,72 @@ export const pages = [
         }
       }
     }
+  },
+  {
+    // keyp5's section area renders with defaultContent, max: 1 and the generate customize bar
+    // option; this page leaves it empty
+    id: '109',
+    linkId: 'lnk-section',
+    name: 'section',
+    path: '/site1/section',
+    title: 'Default Section',
+    siteId: '1',
+    pagetreeId: 'pt1',
+    createdAt: created,
+    modifiedAt: modified,
+    publishedAt: published,
+    publishedVersion: 1,
+    latestVersion: 1,
+    versions: { 1: { templateKey: 'keyp5', areas: { section: [] } } }
+  },
+  {
+    // same template with the section customized by a panel, which has an area of its own
+    id: '110',
+    linkId: 'lnk-sectioncustom',
+    name: 'sectioncustom',
+    path: '/site1/sectioncustom',
+    title: 'Customized Section',
+    siteId: '1',
+    pagetreeId: 'pt1',
+    createdAt: created,
+    modifiedAt: modified,
+    publishedAt: published,
+    publishedVersion: 1,
+    latestVersion: 1,
+    versions: { 1: { templateKey: 'keyp5', areas: { section: [{ templateKey: 'keyc2', title: 'Custom Section', areas: { content: [] } }] } } }
+  },
+  {
+    // keyp5 after the admin generated a gensection in the section area: the component has only
+    // the minimal data the admin sends (templateKey and id), not even an areas property
+    id: '111',
+    linkId: 'lnk-sectiongenerated',
+    name: 'sectiongenerated',
+    path: '/site1/sectiongenerated',
+    title: 'Generated Section',
+    siteId: '1',
+    pagetreeId: 'pt1',
+    createdAt: created,
+    modifiedAt: modified,
+    publishedAt: published,
+    publishedVersion: 1,
+    latestVersion: 1,
+    versions: { 1: { templateKey: 'keyp5', areas: { section: [{ templateKey: 'gensection', id: 'gen1' }] } } }
+  },
+  {
+    // the generated section after the editor gave it a title and customized its inner area
+    id: '112',
+    linkId: 'lnk-sectionedited',
+    name: 'sectionedited',
+    path: '/site1/sectionedited',
+    title: 'Edited Section',
+    siteId: '1',
+    pagetreeId: 'pt1',
+    createdAt: created,
+    modifiedAt: modified,
+    publishedAt: published,
+    publishedVersion: 1,
+    latestVersion: 1,
+    versions: { 1: { templateKey: 'keyp5', areas: { section: [{ templateKey: 'gensection', id: 'gen2', title: 'My & Custom Section', areas: { content: [{ templateKey: 'richtext', title: '', text: '<p>My custom section text.</p>' }] } }] } } }
   }
 ]
 
@@ -194,6 +260,7 @@ export const templates = [
   { key: 'keyp2', name: 'Page Template 2', templateProperties: {}, areas: [{ name: 'main' }] },
   { key: 'keyp3', name: 'Page Template 3', templateProperties: {}, areas: [{ name: 'main' }] },
   { key: 'keyp4', name: 'Page Template 4', templateProperties: {}, areas: [{ name: 'main' }] },
+  { key: 'keyp5', name: 'Page Template 5', templateProperties: {}, areas: [{ name: 'section' }] },
   { key: 'keyc1', name: 'Link', templateProperties: {}, areas: [] },
   { key: 'keyc2', name: 'Panel', templateProperties: {}, areas: [{ name: 'content' }] },
   { key: 'keyc3', name: 'Quote', templateProperties: {}, areas: [] },
@@ -205,6 +272,7 @@ export const templates = [
   { key: 'team', name: 'Team', templateProperties: {}, areas: [{ name: 'members' }] },
   { key: 'teammember', name: 'Team Member', templateProperties: {}, areas: [{ name: 'teams' }] },
   { key: 'ownbar', name: 'Own Bar', templateProperties: {}, areas: [] },
+  { key: 'gensection', name: 'Generated Section', templateProperties: {}, areas: [{ name: 'content' }] },
   { key: 'keyd1', name: 'Data Template 1', templateProperties: {}, areas: [] },
   { key: 'keyd2', name: 'Building', templateProperties: {}, areas: [] }
 ]

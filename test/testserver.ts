@@ -3,6 +3,7 @@ import { resourceversion } from '../src/version.js'
 import { ColumnLayoutTemplate } from './components/columnlayout.js'
 import { DocumentsTemplate } from './components/documents.js'
 import { DynOnlyTemplate } from './components/dynonly.js'
+import { GenSectionTemplate } from './components/gensection.js'
 import { HorizontalRuleTemplate } from './components/horizontalrule.js'
 import { LinkTemplate } from './components/link.js'
 import { OwnBarTemplate } from './components/ownbar.js'
@@ -16,6 +17,7 @@ import { PageTemplate1 } from './pages/keyp1.js'
 import { PageTemplate2 } from './pages/keyp2.js'
 import { PageTemplate3 } from './pages/keyp3.js'
 import { PageTemplate4 } from './pages/keyp4.js'
+import { PageTemplate5 } from './pages/keyp5.js'
 
 const server = new RenderingServer()
 await server.start({
@@ -24,6 +26,7 @@ await server.start({
     PageTemplate2,
     PageTemplate3,
     PageTemplate4,
+    PageTemplate5,
     LinkTemplate,
     PanelTemplate,
     QuoteTemplate,
@@ -35,7 +38,8 @@ await server.start({
     DynOnlyTemplate,
     TeamTemplate,
     TeamMemberTemplate,
-    OwnBarTemplate
+    OwnBarTemplate,
+    GenSectionTemplate
   ]
 })
 console.info('service started with resourceversion =', resourceversion)

@@ -301,7 +301,7 @@ Component.newBar = (path: string, opts: NewBarOpts) => {
 
 Component.customizeBar = (path: string, opts: CustomizeBarOpts) => {
   if (!opts.editMode) return ''
-  return `<dg-customize-bar class="${htmlEncode(opts.extraClass ?? '')}" data-path="${htmlEncode(path)}" label="${htmlEncode(opts.label)}"${opts.customized ? ' customized' : ''}${opts.hideEdit ? ' hide-edit' : ''}></dg-customize-bar>`
+  return `<dg-customize-bar class="${htmlEncode(opts.extraClass ?? '')}" data-path="${htmlEncode(path)}" label="${htmlEncode(opts.label)}"${opts.customized ? ' customized' : ''}${opts.hideEdit ? ' hide-edit' : ''}${opts.generate && !opts.customized ? ' generate' : ''}></dg-customize-bar>`
 }
 
 Component.areaFull = (path: string) => `<dg-area-full style="display:none" data-path="${htmlEncode(path)}"></dg-area-full>`
