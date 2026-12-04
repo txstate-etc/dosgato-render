@@ -725,6 +725,18 @@ export class RenderingAPIClient implements APIClient {
     return sites[0]
   }
 
+  /**
+   * Get every launched site on the given hostname, regardless of launch path, that has
+   * a published root page.
+   */
+  async getSitesByLaunchHost (hostname: string) {
+    const { sites } = await this.#query<{ sites: SiteInfo[] }>(anonToken, 'query getSitesByLaunchHost ($launchHosts: [String!]!) { sites (filter: { launchHosts: $launchHosts, launchStates: [LAUNCHED] }) { id name launched url { path prefix } } }', { launchHosts: [hostname] })
+    if (!sites.length) return sites
+    const { pages } = await this.#query<{ pages: { site: { id: string } }[] }>(anonToken, 'query getPublishedSiteRoots ($paths: [UrlSafePath!]!) { pages (filter: { paths: $paths, published: true }) { site { id } } }', { paths: sites.map(s => '/' + s.name) })
+    const published = new Set(pages.map(p => p.site.id))
+    return sites.filter(s => published.has(s.id))
+  }
+
   async getPreviewPage (token: string | undefined, path: string, schemaversion: Date, published?: true, version?: number) {
     const { pages } = await this.#query<{ pages: (PageRecord & { site: { name: string }, pagetree: { id: string } })[] }>(token ?? anonToken, PREVIEW_PAGE_QUERY, { path, schemaversion, published, version })
     return pages[0] ? processPageRecord(pages[0]) : undefined

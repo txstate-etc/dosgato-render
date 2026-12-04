@@ -40,6 +40,9 @@ await server.start({
     TeamMemberTemplate,
     OwnBarTemplate,
     GenSectionTemplate
-  ]
+  ],
+  robots: async ({ hostname, sites }) => {
+    return 'User-agent: *\nAllow: /\n' + sites.map(s => `Sitemap: http://${hostname}/.sitemap/${s.name}\n`).join('')
+  }
 })
 console.info('service started with resourceversion =', resourceversion)

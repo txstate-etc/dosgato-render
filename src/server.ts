@@ -2,12 +2,12 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { constants, brotliCompress, gzip } from 'node:zlib'
-import type { APIClient, ResourceProvider } from '@dosgato/templating'
+import type { APIClient, ResourceProvider, SiteInfo } from '@dosgato/templating'
 import cookie from '@fastify/cookie'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import Server, { type FastifyTxStateOptions, HttpError } from 'fastify-txstate'
 import htmldiff from 'node-htmldiff'
-import { isNotBlank, rescue } from 'txstate-utils'
+import { Cache, isNotBlank, rescue } from 'txstate-utils'
 import { RenderingAPIClient, download } from './api.js'
 import { type RegistryFile, templateRegistry } from './registry.js'
 import { renderPage } from './render.js'
@@ -34,7 +34,30 @@ export interface RenderingServerOptions {
    * Remember to use new URL('./yourpath', import.meta.url).toString('utf-8')) to resolve the path
    */
   spinner?: URL
+  /**
+   * Opt in to serving /robots.txt. Called once per hostname (results are cached for a few
+   * minutes) and should return the full robots.txt body, or undefined to respond 404.
+   *
+   * Not called for a hostname with no launched sites that have a published root page;
+   * those always 404. Without this option, /robots.txt is always a 404, which crawlers
+   * treat as allow-all.
+   *
+   * Regardless of this option, setting env DOSGATO_ROBOTS_DISALLOW_ALL=true serves a
+   * robots.txt that disallows everything, for non-production environments.
+   */
+  robots?: (ctx: RobotsContext) => Promise<string | undefined>
 }
+
+export interface RobotsContext {
+  /** The requested hostname, lowercased, without port. */
+  hostname: string
+  /** Every launched site on this hostname with a published root page, regardless of launch path. Never empty. */
+  sites: SiteInfo[]
+  /** An API client for anonymous, published-only queries, e.g. to fetch site settings data. */
+  api: RenderingAPIClient
+}
+
+const DISALLOW_ALL = 'User-agent: *\nDisallow: /\n'
 
 async function checkApiHealth () {
   const localApiBase = process.env.DOSGATO_LOCAL_API_BASE
@@ -77,6 +100,7 @@ export class RenderingServer extends Server {
   protected spinner?: { raw: string, gzip: Buffer, brotli: Buffer }
   protected editorJs?: { raw: string, gzip: Buffer, brotli: Buffer }
   protected editorCss?: { raw: string, gzip: Buffer, brotli: Buffer }
+  protected robotsCache?: Cache<string, { body: string | undefined }, FastifyRequest>
 
   constructor (config?: FastifyTxStateOptions) {
     const existingCheckOrigin = config?.checkOrigin
@@ -305,6 +329,14 @@ export class RenderingServer extends Server {
       throw new HttpError(404)
     })
 
+    this.app.get('/robots.txt', async (req, res) => {
+      const disallowAll = ['true', '1'].includes(process.env.DOSGATO_ROBOTS_DISALLOW_ALL?.toLowerCase() ?? '')
+      const body = disallowAll ? DISALLOW_ALL : (await this.robotsCache?.get(req.hostname.toLocaleLowerCase(), req))?.body
+      if (body == null) throw new HttpError(404)
+      void res.type('text/plain; charset=utf-8')
+      return body
+    })
+
     this.app.get('/.token', async (req, res) => {
       return 'OK'
     })
@@ -347,6 +379,16 @@ export class RenderingServer extends Server {
   async start (options?: number | RenderingServerOptions) {
     const opts = typeof options === 'number' ? { port: options } : options
     this.APIClient = opts?.CustomAPIClient ?? RenderingAPIClient as APIClientClass
+    const robots = opts?.robots
+    if (robots) {
+      this.robotsCache = new Cache(async (hostname: string, req: FastifyRequest) => {
+        const api = new this.APIClient<RenderingAPIClient>(true, req)
+        api.context = 'live'
+        const sites = await api.getSitesByLaunchHost(hostname)
+        if (!sites.length) return { body: undefined }
+        return { body: await robots({ hostname, sites, api }) }
+      }, { freshseconds: 300 })
+    }
     for (const p of [...(opts?.providers ?? []), ...(opts?.templates ?? [])]) {
       templateRegistry.registerSass(p)
     }

@@ -29,6 +29,15 @@ test('renders the launched home page with navigation, data queries and rich text
   expect(html).not.toContain('dg-new-bar')
 })
 
+test('serves robots.txt from the robots hook with the sites launched on the hostname', async ({ request }) => {
+  const resp = await request.get('/robots.txt')
+  expect(resp.status()).toBe(200)
+  expect(resp.headers()['content-type']).toContain('text/plain')
+  // site1 is launched at http://render/; site2 is not launched and site3 has no
+  // published root page, so neither may appear
+  expect(await resp.text()).toBe('User-agent: *\nAllow: /\nSitemap: http://render/.sitemap/site1\n')
+})
+
 test('redirects extensionless paths to .html preserving the querystring', async ({ request }) => {
   const resp = await request.get('/about?foo=1', { maxRedirects: 0 })
   expect(resp.status()).toBe(301)

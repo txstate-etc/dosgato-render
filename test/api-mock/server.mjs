@@ -95,6 +95,16 @@ const operations = {
     return { sites: found.map(s => ({ id: s.id, primaryPagetree: { id: s.primaryPagetreeId }, url: { path: s.url.path, prefix: s.url.prefix } })) }
   },
 
+  getSitesByLaunchHost: vars => {
+    const found = Object.values(sites).filter(s => s.launched && s.url?.prefix && vars.launchHosts.includes(new URL(s.url.prefix).hostname))
+    return { sites: found.map(s => siteInfo(s.id)) }
+  },
+
+  getPublishedSiteRoots: vars => {
+    const roots = pages.filter(p => vars.paths.includes(p.path) && p.publishedAt)
+    return { pages: roots.map(p => ({ site: { id: p.siteId } })) }
+  },
+
   getPreviewPage: vars => {
     const matches = pages.filter(p => p.path === vars.path)
     return { pages: matches.map(p => pageOut(p, { published: vars.published, version: vars.version ?? undefined })).filter(Boolean) }

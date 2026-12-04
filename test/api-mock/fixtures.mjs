@@ -9,7 +9,9 @@ export const heroChecksum = 'aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789012345A'
 
 export const sites = {
   1: { id: '1', name: 'site1', launched: true, url: { path: '/', prefix: 'http://render/' }, primaryPagetreeId: 'pt1' },
-  2: { id: '2', name: 'site2', launched: false, url: null, primaryPagetreeId: 'pt2' }
+  2: { id: '2', name: 'site2', launched: false, url: null, primaryPagetreeId: 'pt2' },
+  // launched on the same host as site1 but has no published root page; robots.txt must skip it
+  3: { id: '3', name: 'site3', launched: true, url: { path: '/site3/', prefix: 'http://render/site3/' }, primaryPagetreeId: 'pt3' }
 }
 
 const created = '2024-01-01T00:00:00.000Z'
