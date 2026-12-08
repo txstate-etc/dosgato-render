@@ -9,6 +9,14 @@ test('serves anonymous public previews without edit bars', async ({ request }) =
   const html = await resp.text()
   expect(html).toContain(aboutQuoteV2)
   expect(html).not.toContain('dg-edit-bar')
+  // public previews are anonymous duplicates of live pages; keep them out of search indexes
+  expect(resp.headers()['x-robots-tag']).toBe('noindex')
+})
+
+test('does not send X-Robots-Tag on live pages', async ({ request }) => {
+  const resp = await request.get('/about.html')
+  expect(resp.status()).toBe(200)
+  expect(resp.headers()['x-robots-tag']).toBeUndefined()
 })
 
 test('redirects unauthenticated preview requests to the admin preview launcher', async ({ request }) => {

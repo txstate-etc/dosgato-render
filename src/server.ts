@@ -135,6 +135,15 @@ export class RenderingServer extends Server {
       }
     })
 
+    // Preview, compare and edit renders duplicate live content (or expose unlaunched sites)
+    // at URLs that should never appear in search results. /.preview/public/ in particular
+    // is anonymous, so its links get shared. A header instead of a robots.txt Disallow
+    // so search engines drop these URLs on every host even when they find links to them,
+    // while link-preview crawlers (which ignore X-Robots-Tag) can still build cards.
+    this.app.addHook('onRequest', async (req, res) => {
+      if (/^\/\.(preview|compare|edit)\//.test(req.routeOptions.url ?? '')) void res.header('X-Robots-Tag', 'noindex')
+    })
+
     /**
      * Route for preview renders - no edit bars, anonymous access only when
      * :version is 'public'
