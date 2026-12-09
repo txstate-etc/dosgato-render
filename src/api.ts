@@ -598,7 +598,8 @@ export class RenderingAPIClient implements APIClient {
       const pathWithoutSite = shiftPath(page.path)
       if (pathWithoutSite === '/' && page.site.url!.path === '/') {
         // launched and the prefix ends with the domain name, no path, so we can't add .html or we'd get example.org.html
-        if (rOpts.extension === 'html') return { href: page.site.url!.prefix.replace(/\/$/, ''), broken: false }
+        // keep the trailing slash so the home page has one consistent absolute URL, e.g. https://example.org/
+        if (rOpts.extension === 'html') return { href: page.site.url!.prefix.replace(/\/?$/, '/'), broken: false }
         // variation like .rss, extension is important so we generate /.root.rss
         return { href: page.site.url!.prefix + '.root.' + rOpts.extension, broken: false }
       }

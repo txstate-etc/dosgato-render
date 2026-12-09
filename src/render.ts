@@ -185,7 +185,9 @@ export async function renderPage (api: RenderingAPIClient, req: FastifyRequest, 
     recordError(e, { 'dosgato.page.path': this.pageInfo.path, 'dosgato.component.path': path })
   }
 
-  pageComponent.url = new URL(req.url, `${req.protocol}://${req.hostname}`).pathname
+  const requestUrl = new URL(req.url, `${req.protocol}://${req.hostname}`)
+  pageComponent.url = requestUrl.pathname
+  pageComponent.canonicalUrl = api.getHref(page, { absolute: true, extension: 'html' }) + stripTrackerParams(requestUrl.search)
   pageComponent.addHeader = (key: string, value: string | undefined) => {
     if (value != null) {
       void res.header(key, value)
@@ -269,7 +271,7 @@ export async function renderPage (api: RenderingAPIClient, req: FastifyRequest, 
     for (const fontfile of block.fontfiles ?? []) fontfiles.set(fontfile.href, fontfile)
   }
   pageComponent.headContent = (editMode ? editModeIncludes() + `<script>window.dgEditingBlocks = ${JSON.stringify(editCssBlocks.map(b => b.name))}</script>\n` : '')
-    + (api.context === 'live' ? `<link rel="canonical" href="${api.getHref(page, { absolute: true, extension: 'html' }).replace(/^(https?:\/\/[^/]+)$/, '$1/')}${htmlEncode(stripTrackerParams(new URL(req.url, 'https://example.com').search))}">\n` : '') + [
+    + (api.context === 'live' ? `<link rel="canonical" href="${htmlEncode(pageComponent.canonicalUrl)}">\n` : '') + [
     ...normalCssBlocks.map(({ name, block }) =>
       `<link rel="stylesheet" href="/.resources/${resourceversion}/${name}.css"${block.async ? ' media="print" onload="this.media=all"' : ''}>`
     ),
